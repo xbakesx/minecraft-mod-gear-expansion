@@ -4,13 +4,25 @@ import com.example.gearexpansion.GearExpansionMod;
 import com.example.gearexpansion.item.WindOfTheForestItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorMaterials;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
 
 import java.util.function.Function;
 
@@ -27,6 +39,39 @@ public final class ModItems {
             new Item.Properties()
                     .stacksTo(1)
                     .attributes(WindOfTheForestItem.createAttributes())
+    );
+
+    public static final ResourceKey<EquipmentAsset> MASK_OF_THE_FOREST_ASSET =
+            ResourceKey.create(EquipmentAssets.ROOT_ID, GearExpansionMod.id("mask_of_the_forest"));
+
+    /** Player standing height is 1.8 blocks; multiplying scale by 5/9 yields an exact 1.0-block height. */
+    public static final double MASK_SCALE_MODIFIER = (1.0 / 1.8) - 1.0;
+
+    public static final Item MASK_OF_THE_FOREST = register(
+            "mask_of_the_forest",
+            Item::new,
+            new Item.Properties()
+                    .durability(ArmorType.HELMET.getDurability(ArmorMaterials.COPPER.durability()))
+                    .enchantable(ArmorMaterials.COPPER.enchantmentValue())
+                    .repairable(LEAF)
+                    .component(
+                            DataComponents.EQUIPPABLE,
+                            Equippable.builder(EquipmentSlot.HEAD)
+                                    .setEquipSound(SoundEvents.ARMOR_EQUIP_LEATHER)
+                                    .setAsset(MASK_OF_THE_FOREST_ASSET)
+                                    .build()
+                    )
+                    .attributes(ItemAttributeModifiers.builder()
+                            .add(
+                                    Attributes.SCALE,
+                                    new AttributeModifier(
+                                            GearExpansionMod.id("mask_of_the_forest_scale"),
+                                            MASK_SCALE_MODIFIER,
+                                            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                                    ),
+                                    EquipmentSlotGroup.HEAD
+                            )
+                            .build())
     );
 
     public static final Item NETHERWART_THRUSTERS = register(
@@ -47,6 +92,7 @@ public final class ModItems {
                     .displayItems((parameters, output) -> {
                         output.accept(LEAF);
                         output.accept(WIND_OF_THE_FOREST);
+                        output.accept(MASK_OF_THE_FOREST);
                         output.accept(NETHERWART_THRUSTERS);
                     })
                     .build()

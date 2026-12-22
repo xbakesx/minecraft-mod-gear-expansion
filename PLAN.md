@@ -16,7 +16,7 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
 * **Mod ID / Namespace:** `gear_expansion`
 * **Java / Build:** Java 25 (Gradle `9.9.4` wrapper, `fabric-loom` `1.20.2`, `splitEnvironmentSourceSets()`, configuration cache enabled)
 * **Unobfuscated 26.4.1 Build:** No `mappings` block and no `remapJar` task; the publishable artifact is produced directly by the standard `jar` task (`build/libs/gear_expansion-<version>.jar`).
-* **Common / Server (`src/main`):** Item, data component, and recipe serializer registration; `WindOfTheForestItem` combat knockback & feedback; `ThrusterBootRecipe` dynamic crafting; `ThrusterJumpPayload` C2S networking; server-authoritative `ThrusterJumpManager` double jump, cooldown, and fall-distance reset.
+* **Common / Server (`src/main`):** Item, data component, and recipe serializer registration; `WindOfTheForestItem` combat knockback & feedback; `Mask of the Forest` helmet attributes/equipment; `ThrusterBootRecipe` dynamic crafting; `ThrusterJumpPayload` C2S networking; server-authoritative `ThrusterJumpManager` double jump, cooldown, and fall-distance reset.
 * **Client (`src/client`):** `JumpInputTracker` airborne jump-edge detection and local velocity prediction; thruster boot tooltip callback (`ItemTooltipCallback`).
 
 ### Key Design Decisions
@@ -35,7 +35,12 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
    * Uses purely yaw-based thrust (`FORWARD_BOOST = 0.68`, `VERTICAL_BOOST = 0.56`) so client prediction and server-authoritative motion match.
    * Server validates equipped boots, non-spectator state, charge, and 4-tick cooldown; sends `ClientboundSetEntityMotionPacket`; resets fall distance at ignition; spawns flame, crimson spore, and smoke particles with fire-charge + blaze-shoot sounds.
    * Recharges on ground, water, lava, climbables, flying, elytra gliding, or riding.
-4. **Modrinth Publishing (`com.modrinth.minotaur` `2.10.0`)**
+4. **Mask of the Forest (1-Block-Tall Headgear)**
+   * Registered via `DataComponents.EQUIPPABLE` (`EquipmentSlot.HEAD`, custom `EquipmentAsset` `gear_expansion:mask_of_the_forest`, leather equip sound, damage on hurt enabled), `durability(121)` (copper helmet), `enchantable(8)` (copper helmet), and `repairable(LEAF)`.
+   * No `Attributes.ARMOR` or `ARMOR_TOUGHNESS` modifier (zero protection).
+   * Applies `Attributes.SCALE` `ADD_MULTIPLIED_TOTAL` `(1.0 / 1.8) - 1.0` (`-4/9`) on `EquipmentSlotGroup.HEAD`, yielding an exact `1.0F` standing height (refreshed natively by `LivingEntity.onAttributeUpdated`).
+   * Appended to `#minecraft:head_armor` (`replace: false`) so it accepts all vanilla helmet/armor/durability/equippable/vanishing enchantments.
+5. **Modrinth Publishing (`com.modrinth.minotaur` `2.10.0`)**
    * Uploads `tasks.named("jar").flatMap { it.archiveFile }` (no `remapJar`).
    * `gameVersions = [project.minecraft_version]`, `loaders = ["fabric"]`, required dependency `fabric-api`.
    * Reads token from `MODRINTH_TOKEN` env var first, falling back to Gradle property `modrinthToken` (stored locally in `~/.gradle/gradle.properties` with mode `0600`).
@@ -66,15 +71,21 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
     │   └── resources/
     │       ├── fabric.mod.json
     │       ├── assets/gear_expansion/
-    │       │   ├── items/{leaf,netherwart_thrusters,wind_of_the_forest}.json
+    │       │   ├── equipment/mask_of_the_forest.json
+    │       │   ├── items/{leaf,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.json
     │       │   ├── lang/en_us.json
-    │       │   ├── models/item/{leaf,netherwart_thrusters,wind_of_the_forest}.json
-    │       │   └── textures/item/{leaf,netherwart_thrusters,wind_of_the_forest}.png
-    │       └── data/gear_expansion/recipe/
-    │           ├── boot_thrusters.json
-    │           ├── leaf.json
-    │           ├── netherwart_thrusters.json
-    │           └── wind_of_the_forest.json
+    │       │   ├── models/item/{leaf,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.json
+    │       │   └── textures/
+    │       │       ├── entity/equipment/humanoid/mask_of_the_forest.png
+    │       │       └── item/{leaf,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.png
+    │       └── data/
+    │           ├── gear_expansion/recipe/
+    │           │   ├── boot_thrusters.json
+    │           │   ├── leaf.json
+    │           │   ├── mask_of_the_forest.json
+    │           │   ├── netherwart_thrusters.json
+    │           │   └── wind_of_the_forest.json
+    │           └── minecraft/tags/item/head_armor.json
     └── client/
         └── java/com/example/gearexpansion/client/
             ├── GearExpansionClient.java
@@ -117,6 +128,9 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
   * Renamed mod classes to `GearExpansionMod`, `GearExpansionClient`, and `WindOfTheForestItem`.
   * Renamed weapon display name & ID to `"Wind of the Forest"` (`wind_of_the_forest`) and creative tab display name to `"Forest Wind and Thrusters"` (`gear_expansion`).
   * Renamed all resource directories, asset/recipe filenames, identifiers, and docs. *(Note: breaks item compatibility with `0.1.0` saves.)*
+* **New `Mask of the Forest` headgear (`gear_expansion:mask_of_the_forest`):** ✅
+  * Registered in `ModItems` with copper helmet durability (`121`), copper helmet enchantability (`8`), `Leaf` anvil repair, zero protection, `Attributes.SCALE` modifier to `1.0` block tall, and custom `64×32` humanoid equipment layer texture.
+  * Added `recipe/mask_of_the_forest.json` (`"LLL"` / `"L L"` of `gear_expansion:leaf`), `#minecraft:head_armor` tag addition (`replace: false`), item def/model, `32×32` icon, translation `"Mask of the Forest"`, and Creative tab entry.
 * **Version bump & docs:** ✅
   * Bumped `mod_version=0.2.0` in `gradle.properties`.
   * Updated `README.md`, `PLAN.md`, and `AGENTS.md`.

@@ -35,6 +35,18 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Wind of the Fo
 - Triggers gust and tinted-leaf particles with wind-charge burst and sweep sounds on hit
 - Unstackable (`stacksTo(1)`) and listed in the **Forest Wind and Thrusters** creative tab
 
+### Mask of the Forest
+- Crafted from **5 Leaves** arranged like a helmet:
+  ```text
+  [Leaf][Leaf][Leaf]
+  [Leaf][    ][Leaf]
+  ```
+- Equip in the helmet slot to shrink to **1 block tall** (via `Attributes.SCALE`, `1.8 × 5/9 = 1.0`)
+- Durability matches a Copper Helmet (**121**), repairable with **Leaf**
+- Grants **no additional armor protection**
+- Included in `#minecraft:head_armor` with enchantability **8** (matches Copper Helmet) so it accepts all standard helmet enchantments (Protection, Respiration, Aqua Affinity, Unbreaking, Mending, Thorns, curses)
+- Renders on the face/head via a custom humanoid equipment layer and is listed in the **Forest Wind and Thrusters** creative tab
+
 ### Netherwart Thrusters
 - Crafted from **2 Nether Wart** placed side-by-side horizontally:
   ```text
