@@ -1,9 +1,9 @@
-# Korok Leaf & Netherwart Thrusters
+# Wind of the Forest & Netherwart Thrusters
 
-A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Korok Leaf** (a high-knockback wind weapon) and **Netherwart Thrusters** (upgrade any boots for a mid-air double jump with forward thrust).
+A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Wind of the Forest** (a high-knockback wind weapon) and **Netherwart Thrusters** (upgrade any boots for a mid-air double jump with forward thrust).
 
 - **Modrinth:** [modrinth.com/mod/gear-expansion](https://modrinth.com/mod/gear-expansion)
-- **Mod ID:** `korok_thrusters`
+- **Mod ID:** `gear_expansion`
 - **Loader:** Fabric (`>=0.20.1`)
 - **Minecraft:** `26.4.1` (unobfuscated)
 - **Java:** `>=25`
@@ -19,9 +19,9 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Korok Leaf** (
   [Leaf Litter][Leaf Litter]
   [Leaf Litter][Leaf Litter]
   ```
-- Used to craft the **Korok Leaf** and listed in the **Korok & Thrusters** creative tab
+- Used to craft the **Wind of the Forest** and listed in the **Forest Wind and Thrusters** creative tab
 
-### Korok Leaf
+### Wind of the Forest
 - Crafted from **4 Leaves** and **1 Stick**:
   ```text
   [     ][Leaf][Leaf]
@@ -33,20 +33,20 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Korok Leaf** (
   - Applied directly on the server to bypass vanilla's `ATTACK_KNOCKBACK` attribute clamp (`5.0`)
   - Enforces a minimum `0.25x` knockback factor so high-resistance mobs (e.g., Iron Golems, Ravagers) still launch
 - Triggers gust and tinted-leaf particles with wind-charge burst and sweep sounds on hit
-- Unstackable (`stacksTo(1)`) and listed in the **Korok & Thrusters** creative tab
+- Unstackable (`stacksTo(1)`) and listed in the **Forest Wind and Thrusters** creative tab
 
 ### Netherwart Thrusters
 - Crafted from **2 Nether Wart** placed side-by-side horizontally:
   ```text
   [Nether Wart][Nether Wart]
   ```
-- Also available in the **Korok & Thrusters** creative tab
+- Also available in the **Forest Wind and Thrusters** creative tab
 
 ### Thruster Boots (Dynamic Crafting)
 - Combine **any boot** + **1 Netherwart Thrusters** in a crafting grid (shapeless)
   - Works with all `#minecraft:foot_armor` items and any modded item with an `EQUIPPABLE` `FEET` component
 - Preserves enchantments, durability, armor trims, dye colors, custom names, and all other data components
-- Attaches the `korok_thrusters:has_netherwart_thrusters` data component
+- Attaches the `gear_expansion:has_netherwart_thrusters` data component
 - Appends **` with Netherwart Thrusters`** to the item name (keeping default boot names non-italic while preserving styling on anvil-renamed boots)
 - Blocks re-crafting boots that already have thrusters
 - Adds a gold tooltip: `Netherwart Thrusters — Jump in mid-air`
@@ -56,7 +56,7 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Korok Leaf** (
   - Holding Space off a ledge will not consume the air jump
   - Requires at least 2 airborne ticks and prevents duplicate/infinite jumps
 - Combines **vertical lift** (`0.56`) and **forward thrust** (`0.68`) in your facing direction
-- Predicted locally on the client for responsive feel and validated server-side via the `korok_thrusters:thruster_jump` C2S payload (with a 4-tick cooldown)
+- Predicted locally on the client for responsive feel and validated server-side via the `gear_expansion:thruster_jump` C2S payload (with a 4-tick cooldown)
 - Resets accumulated fall distance on ignition so mid-air saves work (falling farther afterward accumulates normal fall distance)
 - Recharges automatically on ground, water, lava, climbables, creative flight, elytra gliding, or while riding
 - Spawns flame, crimson spore, and smoke particles with fire-charge and blaze-shoot sounds
@@ -76,7 +76,7 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Korok Leaf** (
 If Java 25 is already your default `JAVA_HOME`:
 
 ```bash
-# Build the distributable JAR (output: build/libs/korok_thrusters-<version>.jar)
+# Build the distributable JAR (output: build/libs/gear_expansion-<version>.jar)
 ./gradlew build
 
 # Launch Minecraft client with the mod loaded
@@ -104,7 +104,7 @@ If your shell defaults to an older Java (e.g., Java 21), point Gradle at the Jav
 
 ## Publishing to Modrinth
 
-This project uses [Minotaur](https://github.com/modrinth/minotaur) (`com.modrinth.minotaur` `2.10.0`). Because Minecraft `26.4.1` is unobfuscated, `build.gradle` uploads the standard `jar` task output (`build/libs/korok_thrusters-<version>.jar`) instead of `remapJar`.
+This project uses [Minotaur](https://github.com/modrinth/minotaur) (`com.modrinth.minotaur` `2.10.0`). Because Minecraft `26.4.1` is unobfuscated, `build.gradle` uploads the standard `jar` task output (`build/libs/gear_expansion-<version>.jar`) instead of `remapJar`.
 
 ### 1. Set up your Modrinth token (once)
 
@@ -164,9 +164,9 @@ In `build.gradle` (under `modrinth { ... }`):
 ├── gradle.properties
 └── src/
     ├── main/
-    │   ├── java/com/example/korokthrusters/
-    │   │   ├── KorokThrustersMod.java
-    │   │   ├── item/KorokLeafItem.java
+    │   ├── java/com/example/gearexpansion/
+    │   │   ├── GearExpansionMod.java
+    │   │   ├── item/WindOfTheForestItem.java
     │   │   ├── movement/ThrusterJumpManager.java
     │   │   ├── network/ThrusterJumpPayload.java
     │   │   ├── recipe/ThrusterBootRecipe.java
@@ -176,10 +176,10 @@ In `build.gradle` (under `modrinth { ... }`):
     │   │       └── ModRecipes.java
     │   └── resources/
     │       ├── fabric.mod.json
-    │       ├── assets/korok_thrusters/
-    │       └── data/korok_thrusters/recipe/
+    │       ├── assets/gear_expansion/
+    │       └── data/gear_expansion/recipe/
     └── client/
-        └── java/com/example/korokthrusters/client/
-            ├── KorokThrustersClient.java
+        └── java/com/example/gearexpansion/client/
+            ├── GearExpansionClient.java
             └── input/JumpInputTracker.java
 ```

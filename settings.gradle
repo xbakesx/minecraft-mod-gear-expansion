@@ -9,4 +9,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'korok_thrusters'
+rootProject.name = 'gear_expansion'

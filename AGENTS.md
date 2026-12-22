@@ -1,10 +1,10 @@
-# AI Agent Instructions (`korok_thrusters`)
+# AI Agent Instructions (`gear_expansion`)
 
-Project guide for coding agents working in `korok-leaf-netherwart-thrusters-mod`.
+Project guide for coding agents working in this repository.
 
 ## Overview
 
-- **Mod:** Korok Leaf & Netherwart Thrusters (`korok_thrusters`, package `com.example.korokthrusters`)
+- **Mod:** Wind of the Forest & Netherwart Thrusters (`gear_expansion`, package `com.example.gearexpansion`)
 - **Modrinth:** `gear-expansion` (`https://modrinth.com/mod/gear-expansion`)
 - **Targets:** Minecraft `26.4.1` (unobfuscated, Mojang names), Fabric Loader `0.20.1`, Fabric API `0.170.0+26.4.1`, Fabric Loom `1.20.2`, Gradle `9.9.4`, Java `25`
 - **Source of truth for roadmap & current status:** [PLAN.md](PLAN.md)
@@ -23,38 +23,38 @@ JAVA25="$HOME/Library/Application Support/minecraft/runtime/java-runtime-epsilon
 ./gradlew "-Dorg.gradle.java.home=$JAVA25" modrinth --dry-run
 ```
 
-- Because Minecraft `26.4.1` is **unobfuscated**, there is **no `remapJar` task** and no `mappings` block. The distributable JAR is produced by the standard `jar` task at `build/libs/korok_thrusters-<version>.jar`.
+- Because Minecraft `26.4.1` is **unobfuscated**, there is **no `remapJar` task** and no `mappings` block. The distributable JAR is produced by the standard `jar` task at `build/libs/gear_expansion-<version>.jar`.
 - `org.gradle.configuration-cache=true` is enabled in `gradle.properties`. Minotaur `2.10.0`'s `:modrinth` task is not configuration-cache compatible yet; Gradle automatically discards the cache entry for that task, which is harmless.
 
 ## Architecture & Conventions
 
 ### Side Split
 - `src/main/java/...` — Common/server logic, registries, items, data components, dynamic recipes, networking payload, server-side movement validation.
-- `src/client/java/...` — Client-only code (`JumpInputTracker`, `ItemTooltipCallback`, client entrypoint `KorokThrustersClient`).
+- `src/client/java/...` — Client-only code (`JumpInputTracker`, `ItemTooltipCallback`, client entrypoint `GearExpansionClient`).
 - Keep `src/main` completely free of client-only imports.
 
-### Registration Patterns (`src/main/java/com/example/korokthrusters/registry/`)
-- Use `KorokThrustersMod.id("path")` for all identifiers (`Identifier`).
-- **Items (`ModItems`):** Register via the `register(name, factory, properties)` helper, which calls `properties.setId(key)` (required in 26.x). Add new player-facing items to `KOROK_THRUSTERS_TAB`'s `displayItems`.
+### Registration Patterns (`src/main/java/com/example/gearexpansion/registry/`)
+- Use `GearExpansionMod.id("path")` for all identifiers (`Identifier`).
+- **Items (`ModItems`):** Register via the `register(name, factory, properties)` helper, which calls `properties.setId(key)` (required in 26.x). Add new player-facing items to `GEAR_EXPANSION_TAB`'s `displayItems`.
 - **Data Components (`ModComponents`):** Register with `.persistent(...)` and `.networkSynchronized(...)` on `BuiltInRegistries.DATA_COMPONENT_TYPE`.
 - **Recipe Serializers (`ModRecipes`):** Register custom `RecipeSerializer` instances on `BuiltInRegistries.RECIPE_SERIALIZER`.
-- Initialize registries statically by calling `initialize()` in `KorokThrustersMod.onInitialize()`.
+- Initialize registries statically by calling `initialize()` in `GearExpansionMod.onInitialize()`.
 
 ### Assets & Data (`src/main/resources/`)
 Every new item needs all five of these files/entries:
-1. Item definition: `assets/korok_thrusters/items/<name>.json` (`"type": "minecraft:model"`, `"model": "korok_thrusters:item/<name>"`)
-2. Item model: `assets/korok_thrusters/models/item/<name>.json` (`minecraft:item/generated` for materials/items, `minecraft:item/handheld` for tools/weapons)
-3. Texture: `assets/korok_thrusters/textures/item/<name>.png` (`32×32` RGBA PNG)
-4. Translation: `assets/korok_thrusters/lang/en_us.json` (`"item.korok_thrusters.<name>"`)
-5. Creative tab entry in `ModItems.KOROK_THRUSTERS_TAB`
+1. Item definition: `assets/gear_expansion/items/<name>.json` (`"type": "minecraft:model"`, `"model": "gear_expansion:item/<name>"`)
+2. Item model: `assets/gear_expansion/models/item/<name>.json` (`minecraft:item/generated` for materials/items, `minecraft:item/handheld` for tools/weapons)
+3. Texture: `assets/gear_expansion/textures/item/<name>.png` (`32×32` RGBA PNG)
+4. Translation: `assets/gear_expansion/lang/en_us.json` (`"item.gear_expansion.<name>"`)
+5. Creative tab entry in `ModItems.GEAR_EXPANSION_TAB`
 
 Recipe conventions:
-- Directory is singular: `data/korok_thrusters/recipe/<name>.json`.
-- Shaped recipe keys use plain string item IDs (e.g., `"L": "korok_thrusters:leaf"`), matching vanilla `26.4.1` format.
+- Directory is singular: `data/gear_expansion/recipe/<name>.json`.
+- Shaped recipe keys use plain string item IDs (e.g., `"L": "gear_expansion:leaf"`), matching vanilla `26.4.1` format.
 - Verify any new vanilla item IDs or recipe formats against `.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.4.1/*.jar` before assuming names from older versions.
 
 ### Gameplay Design Invariants
-- **`KorokLeafItem`:** Vanilla clamps `Attributes.ATTACK_KNOCKBACK` to `[0.0, 5.0]`. Keep the direct server-side velocity impulse in `hurtEnemy` so Knockback 10 works, including the `MIN_RESISTANCE_FACTOR = 0.25` floor for high-resistance mobs.
+- **`WindOfTheForestItem`:** Vanilla clamps `Attributes.ATTACK_KNOCKBACK` to `[0.0, 5.0]`. Keep the direct server-side velocity impulse in `hurtEnemy` so Knockback 10 works, including the `MIN_RESISTANCE_FACTOR = 0.25` floor for high-resistance mobs.
 - **`ThrusterBootRecipe`:** Always clone with `copyWithCount(1)` to preserve enchantments, durability, trims, dye color, and custom names. Keep the duplicate-thruster guard so `" with Netherwart Thrusters"` is never appended twice.
 - **`ThrusterJumpManager` & `JumpInputTracker`:**
   - Keep `computeThrustVelocity` purely yaw-based so client prediction matches server-authoritative motion.
@@ -78,6 +78,6 @@ Whenever you add, change, or remove items, recipes, gameplay mechanics, versions
 ## Verification Checklist
 
 - Run `./gradlew build` (with Java 25) and confirm `BUILD SUCCESSFUL`.
-- When adding/changing resources, recipes, or bumping `mod_version`, inspect `build/libs/korok_thrusters-<version>.jar` (`jar tf` / `unzip -p`) to confirm the files and expanded `fabric.mod.json` version are packaged correctly.
+- When adding/changing resources, recipes, or bumping `mod_version`, inspect `build/libs/gear_expansion-<version>.jar` (`jar tf` / `unzip -p`) to confirm the files and expanded `fabric.mod.json` version are packaged correctly.
 - Clearly note when changes have not yet been playtested in `runClient`.
 - Keep `.gitignore` clean: never commit `.gradle/`, `build/`, `run/`, or `.DS_Store`.

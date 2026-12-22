@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "korok_thrusters",
+  "id": "gear_expansion",
   "version": "${version}",
-  "name": "Korok Leaf & Netherwart Thrusters",
-  "description": "Adds the Korok Leaf (4 damage, knockback 10) and Netherwart Thrusters for double-jumping boots.",
+  "name": "Wind of the Forest & Netherwart Thrusters",
+  "description": "Adds the Wind of the Forest (4 damage, knockback 10) and Netherwart Thrusters for double-jumping boots.",
   "authors": ["Alex Baker"],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.example.korokthrusters.KorokThrustersMod"
+      "com.example.gearexpansion.GearExpansionMod"
     ],
     "client": [
-      "com.example.korokthrusters.client.KorokThrustersClient"
+      "com.example.gearexpansion.client.GearExpansionClient"
     ]
   },
   "depends": {
