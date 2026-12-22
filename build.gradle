@@ -1,5 +1,6 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'com.modrinth.minotaur' version '2.10.0'
     id 'maven-publish'
 }
 
@@ -64,5 +65,20 @@ publishing {
         create("mavenJava", MavenPublication) {
             from components.java
         }
+    }
+}
+
+modrinth {
+    token = providers.environmentVariable("MODRINTH_TOKEN")
+            .orElse(providers.gradleProperty("modrinthToken"))
+    projectId = "gear-expansion"            // Modrinth project slug (or 8-char project ID)
+    versionNumber = project.mod_version
+    versionType = "release"                 // "alpha", "beta", or "release"
+    // Minecraft 26.4.1 is unobfuscated, so Loom produces the publishable mod via the standard jar task (no remapJar).
+    uploadFile = tasks.named("jar").flatMap { it.archiveFile }
+    gameVersions = [project.minecraft_version]
+    loaders = ["fabric"]
+    dependencies {
+        required.project "fabric-api"
     }
 }

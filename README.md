@@ -1,0 +1,171 @@
+# Korok Leaf & Netherwart Thrusters
+
+A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Korok Leaf** (a high-knockback wind weapon) and **Netherwart Thrusters** (upgrade any boots for a mid-air double jump with forward thrust).
+
+- **Modrinth:** [modrinth.com/mod/gear-expansion](https://modrinth.com/mod/gear-expansion)
+- **Mod ID:** `korok_thrusters`
+- **Loader:** Fabric (`>=0.20.1`)
+- **Minecraft:** `26.4.1` (unobfuscated)
+- **Java:** `>=25`
+- **License:** MIT
+
+---
+
+## Features
+
+### Korok Leaf
+- Deals **4.0 total attack damage** (player base `1.0` + `3.0` item bonus)
+- Delivers **Knockback 10** feel along the attacker's horizontal look direction with a slight upward lift
+  - Applied directly on the server to bypass vanilla's `ATTACK_KNOCKBACK` attribute clamp (`5.0`)
+  - Enforces a minimum `0.25x` knockback factor so high-resistance mobs (e.g., Iron Golems, Ravagers) still launch
+- Triggers gust and tinted-leaf particles with wind-charge burst and sweep sounds on hit
+- Unstackable (`stacksTo(1)`) and listed in the **Korok & Thrusters** creative tab
+
+### Netherwart Thrusters
+- Crafted from **2 Nether Wart** placed side-by-side horizontally:
+  ```text
+  [Nether Wart][Nether Wart]
+  ```
+- Also available in the **Korok & Thrusters** creative tab
+
+### Thruster Boots (Dynamic Crafting)
+- Combine **any boot** + **1 Netherwart Thrusters** in a crafting grid (shapeless)
+  - Works with all `#minecraft:foot_armor` items and any modded item with an `EQUIPPABLE` `FEET` component
+- Preserves enchantments, durability, armor trims, dye colors, custom names, and all other data components
+- Attaches the `korok_thrusters:has_netherwart_thrusters` data component
+- Appends **` with Netherwart Thrusters`** to the item name (keeping default boot names non-italic while preserving styling on anvil-renamed boots)
+- Blocks re-crafting boots that already have thrusters
+- Adds a gold tooltip: `Netherwart Thrusters — Jump in mid-air`
+
+### Mid-Air Double Jump & Forward Thrust
+- While airborne wearing thruster boots, **release and press Jump once** to ignite the thrusters
+  - Holding Space off a ledge will not consume the air jump
+  - Requires at least 2 airborne ticks and prevents duplicate/infinite jumps
+- Combines **vertical lift** (`0.56`) and **forward thrust** (`0.68`) in your facing direction
+- Predicted locally on the client for responsive feel and validated server-side via the `korok_thrusters:thruster_jump` C2S payload (with a 4-tick cooldown)
+- Resets accumulated fall distance on ignition so mid-air saves work (falling farther afterward accumulates normal fall distance)
+- Recharges automatically on ground, water, lava, climbables, creative flight, elytra gliding, or while riding
+- Spawns flame, crimson spore, and smoke particles with fire-charge and blaze-shoot sounds
+
+---
+
+## Requirements
+
+- **Java 25** (Minecraft `26.4.1` and Fabric Loom `1.20.2` require JVM 25)
+- **Fabric Loader** `0.20.1+`
+- **Fabric API** (`0.170.0+26.4.1` configured in `gradle.properties`)
+
+---
+
+## Running from the Command Line
+
+If Java 25 is already your default `JAVA_HOME`:
+
+```bash
+# Build the distributable JAR (output: build/libs/korok_thrusters-<version>.jar)
+./gradlew build
+
+# Launch Minecraft client with the mod loaded
+./gradlew runClient
+
+# Launch a dedicated development server
+./gradlew runServer
+```
+
+### macOS Tip: Using Minecraft Launcher's Bundled Java 25
+
+If your shell defaults to an older Java (e.g., Java 21), point Gradle at the Java 25 runtime downloaded by the Minecraft Launcher:
+
+```bash
+./gradlew \
+  "-Dorg.gradle.java.home=$HOME/Library/Application Support/minecraft/runtime/java-runtime-epsilon/mac-os-arm64/java-runtime-epsilon/jre.bundle/Contents/Home" \
+  build
+
+./gradlew \
+  "-Dorg.gradle.java.home=$HOME/Library/Application Support/minecraft/runtime/java-runtime-epsilon/mac-os-arm64/java-runtime-epsilon/jre.bundle/Contents/Home" \
+  runClient
+```
+
+---
+
+## Publishing to Modrinth
+
+This project uses [Minotaur](https://github.com/modrinth/minotaur) (`com.modrinth.minotaur` `2.10.0`). Because Minecraft `26.4.1` is unobfuscated, `build.gradle` uploads the standard `jar` task output (`build/libs/korok_thrusters-<version>.jar`) instead of `remapJar`.
+
+### 1. Set up your Modrinth token (once)
+
+Create a Personal Access Token on Modrinth with the **Create versions** scope. **Never commit the token to git.**
+
+- **Option A — Gradle user properties (recommended for local dev):**
+  ```bash
+  mkdir -p ~/.gradle
+  touch ~/.gradle/gradle.properties
+  chmod 600 ~/.gradle/gradle.properties
+  # Add this line to ~/.gradle/gradle.properties:
+  # modrinthToken=mrp_your_token_here
+  ```
+- **Option B — Environment variable (CI or shell):**
+  ```bash
+  export MODRINTH_TOKEN="mrp_your_token_here"
+  ```
+
+`build.gradle` checks `MODRINTH_TOKEN` first and falls back to the `modrinthToken` Gradle property.
+
+### 2. Bump version & check release settings
+
+In `gradle.properties`:
+```properties
+mod_version=0.1.0
+minecraft_version=26.4.1
+fabric_api_version=0.170.0+26.4.1
+```
+
+In `build.gradle` (under `modrinth { ... }`):
+- `projectId`: Set to `"gear-expansion"` (slug). If uploading to a draft/private project fails by slug, replace it with the 8-character **Project ID** from your Modrinth project page (**Settings → General** or the **Copy ID** button).
+- `versionType`: `"release"`, `"beta"`, or `"alpha"`.
+
+### 3. Dry-run and publish
+
+```bash
+# List publishing tasks
+./gradlew tasks --group=publishing
+
+# Verify task wiring without uploading
+./gradlew modrinth --dry-run
+
+# Build and upload to Modrinth
+./gradlew modrinth
+```
+
+*(If your shell defaults to an older JDK, prepend the `-Dorg.gradle.java.home=...` flag shown above.)*
+
+> **Note:** Minotaur `2.10.0`'s `:modrinth` task is not yet compatible with Gradle's configuration cache. Gradle automatically discards the cache entry when running `./gradlew modrinth`, so no extra flags are needed.
+
+---
+
+## Project Layout
+
+```text
+├── build.gradle
+├── gradle.properties
+└── src/
+    ├── main/
+    │   ├── java/com/example/korokthrusters/
+    │   │   ├── KorokThrustersMod.java
+    │   │   ├── item/KorokLeafItem.java
+    │   │   ├── movement/ThrusterJumpManager.java
+    │   │   ├── network/ThrusterJumpPayload.java
+    │   │   ├── recipe/ThrusterBootRecipe.java
+    │   │   └── registry/
+    │   │       ├── ModComponents.java
+    │   │       ├── ModItems.java
+    │   │       └── ModRecipes.java
+    │   └── resources/
+    │       ├── fabric.mod.json
+    │       ├── assets/korok_thrusters/
+    │       └── data/korok_thrusters/recipe/
+    └── client/
+        └── java/com/example/korokthrusters/client/
+            ├── KorokThrustersClient.java
+            └── input/JumpInputTracker.java
+```
