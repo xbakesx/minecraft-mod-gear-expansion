@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "korok_thrusters",
+  "version": "${version}",
+  "name": "Korok Leaf & Netherwart Thrusters",
+  "description": "Adds the Korok Leaf (4 damage, knockback 10) and Netherwart Thrusters for double-jumping boots.",
+  "authors": ["Alex Baker"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.korokthrusters.KorokThrustersMod"
+    ],
+    "client": [
+      "com.example.korokthrusters.client.KorokThrustersClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

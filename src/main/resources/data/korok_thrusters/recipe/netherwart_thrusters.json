@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NN"
+  ],
+  "key": {
+    "N": "minecraft:nether_wart"
+  },
+  "result": {
+    "id": "korok_thrusters:netherwart_thrusters",
+    "count": 1
+  }
+}
+

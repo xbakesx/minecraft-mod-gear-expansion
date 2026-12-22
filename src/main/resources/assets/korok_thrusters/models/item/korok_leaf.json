@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "korok_thrusters:item/korok_leaf"
+  }
+}
