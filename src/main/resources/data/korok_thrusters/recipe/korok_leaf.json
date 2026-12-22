@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " LL",
+    " LL",
+    "S  "
+  ],
+  "key": {
+    "L": "korok_thrusters:leaf",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "korok_thrusters:korok_leaf",
+    "count": 1
+  }
+}

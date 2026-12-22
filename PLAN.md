@@ -1,115 +1,129 @@
-# Playbook: Korok Leaf & Netherwart Thrusters (Fabric `0.170.0+26.4.1`)
+# Project Plan: Korok Leaf & Netherwart Thrusters (`korok_thrusters`)
 
-This playbook is structured for **Antigravity (`agy`)** to implement a playable Minecraft Java Edition Fabric mod targeting **Fabric API `0.170.0+26.4.1`** with **OpenJDK 21.0.2**. Every phase produces a buildable, launchable mod so you can verify behavior early and iterate safely.
+Tracks the architecture, completed milestones, and upcoming releases for the **Korok Leaf & Netherwart Thrusters** Fabric mod (`korok_thrusters`), targeting **Minecraft `26.4.1` (unobfuscated, Mojang names)**, **Fabric Loader `0.20.1`**, **Fabric API `0.170.0+26.4.1`**, **Fabric Loom `1.20.2`**, and **Java 25**.
 
-> **Important API & Runtime Note (Verify in Loom First):** Minecraft's `26.x` versioning / Fabric `0.170.0+26.4.1` introduces modern component/item-definition conventions and Mojang/Yarn mapping shifts compared to 1.21.x. Treat the exact class/package names below as *target patterns*—Antigravity should verify exact mappings against the downloaded Loom/Fabric API sources during Phase 1 before writing final imports. Also note: in vanilla Minecraft, combat knockback is non-linear/scaled by resistance and attributes, so "knockback 10" may need a custom knockback impulse or attribute modifier tuning in Phase 2 to feel like a true Korok Leaf launch rather than getting clamped.
+- **Modrinth:** [modrinth.com/mod/gear-expansion](https://modrinth.com/mod/gear-expansion) (`projectId = "gear-expansion"`)
+- **Current Version:** `0.2.0` (built locally; waiting on `0.1.0` Modrinth review before publishing)
+- **AI Instructions:** See [AGENTS.md](AGENTS.md) for codebase patterns, build commands, and conventions.
+
+> Keep this file up to date whenever items, recipes, architecture, versions, or release status change.
 
 ---
 
-## 1. Technical Plan
+## 1. Technical Architecture
 
-### Architecture Overview
-* **Mod ID / Namespace:** `korok_thrusters` (adjust as needed)
-* **Java / Toolchain:** OpenJDK `21.0.2`, Gradle wrapper from Fabric MDK (`fabric-loom`).
-* **Side Split:**
-  * **Common / Server (`main`):** Item/component registration, `DataComponentType` (or custom component) for thruster state, `CraftingRecipe` / custom dynamic recipe serializer for `"<Boot Name> with Netherwart Thrusters"`, server-authoritative double-jump validation, fall-damage mitigation, and custom Korok Leaf knockback handling.
-  * **Client (`client`):** Item models/textures (`korok_leaf`, `netherwart_thrusters`), jump-key edge-trigger detection (detecting release-then-press in mid-air), C2S network packet (`ThrusterJumpPayload`), client-side velocity prediction for responsive feel, and particles/sound.
+### Side Split & Stack
+* **Mod ID / Namespace:** `korok_thrusters`
+* **Java / Build:** Java 25 (Gradle `9.9.4` wrapper, `fabric-loom` `1.20.2`, `splitEnvironmentSourceSets()`, configuration cache enabled)
+* **Unobfuscated 26.4.1 Build:** No `mappings` block and no `remapJar` task; the publishable artifact is produced directly by the standard `jar` task (`build/libs/korok_thrusters-<version>.jar`).
+* **Common / Server (`src/main`):** Item, data component, and recipe serializer registration; `KorokLeafItem` combat knockback & feedback; `ThrusterBootRecipe` dynamic crafting; `ThrusterJumpPayload` C2S networking; server-authoritative `ThrusterJumpManager` double jump, cooldown, and fall-distance reset.
+* **Client (`src/client`):** `JumpInputTracker` airborne jump-edge detection and local velocity prediction; thruster boot tooltip callback (`ItemTooltipCallback`).
 
 ### Key Design Decisions
-1. **Dynamic Boot Crafting ("any kind of boot")**
-   * **Problem:** Standard static JSON recipes cannot easily preserve arbitrary modded/vanilla boot items *and* dynamically append `" with Netherwart Thrusters"` to their display name across all registries.
-   * **Solution:** Implement a **custom `RecipeSerializer` / `CraftingRecipe`** (or Fabric recipe hook) matching `#minecraft:foot_armor` (or `ItemStack` armor slot check for boots) + 1 `netherwart_thrusters`.
-   * **Output:** Clones the input boot `ItemStack` (preserving enchantments, durability, trim, and components), attaches a `has_netherwart_thrusters` data component, and sets/appends the custom name (`<Original Name> with Netherwart Thrusters`).
-2. **Korok Leaf Combat (4 Damage + Knockback 10)**
-   * **Problem:** Base attack damage and vanilla knockback scaling can behave unexpectedly if only set via static JSON/attributes.
-   * **Solution:** Set base attack damage to `4.0` via item attributes (or `ToolMaterial`/attribute component) and hook hit/attack events (or override post-hit) to apply a deterministic horizontal + slight upward knockback impulse equivalent to level 10 when vanilla knockback is clamped.
+1. **Korok Leaf Combat (`4.0` damage + Knockback 10)**
+   * Sets `ATTACK_DAMAGE` bonus `+3.0` (with player base `1.0` = `4.0` total) and `ATTACK_KNOCKBACK` `+10.0`.
+   * Vanilla clamps `Attributes.ATTACK_KNOCKBACK` to `[0.0, 5.0]`, so `KorokLeafItem.hurtEnemy` applies the full Knockback 10 impulse directly on the server along the attacker's horizontal look vector with a slight upward lift (`0.45` grounded, `0.315` airborne) and a minimum `0.25x` factor against high-knockback-resistance mobs (e.g., Iron Golems, Ravagers).
+   * Spawns `GUST` + tinted leaf (`0xFF5E8A2E`) particles and plays wind charge burst + attack sweep sounds.
+2. **Dynamic Boot Crafting (`ThrusterBootRecipe`)**
+   * Custom `RecipeSerializer` / `CustomRecipe` (`korok_thrusters:crafting_special_thruster_boots`) matching any `#minecraft:foot_armor` item or item with an `EQUIPPABLE` component for `EquipmentSlot.FEET` + `1x korok_thrusters:netherwart_thrusters`.
+   * Uses `copyWithCount(1)` to preserve enchantments, durability, trims, dye colors, custom names, and all other components.
+   * Sets `korok_thrusters:has_netherwart_thrusters` (`Codec.BOOL`, network-synced) and appends `" with Netherwart Thrusters"` (non-italic for default names; preserves style on anvil-renamed boots).
+   * Blocks re-crafting boots that already have thrusters to prevent duplicate suffixes.
 3. **Netherwart Thrusters Double Jump**
-   * **Problem:** Holding Space from the ground shouldn't immediately consume the mid-air jump; server must prevent infinite air-jumping.
-   * **Solution:** Track per-player transient state (not persisted to disk):
-     * `hasReleasedJumpSinceTakeoff`
-     * `airJumpsRemaining` (reset to `1` on ground/water/ladder/elytra landing)
-   * **Trigger:** On client, when wearing boots with the thruster component and `airJumpsRemaining > 0`, send a C2S packet on fresh mid-air jump press; apply upward lift + forward horizontal impulse along look/movement vector; spawn particles/sound. Server validates equipped boots, cooldown/charge, and applies velocity + resets fall distance (or reduces it) to prevent lethal self-fall damage.
-
-### Asset Plan (Korok Leaf Icon)
-* Convert the attached Korok Leaf image into a clean pixel-art / crisp 32x32 or 16x16 PNG (`assets/korok_thrusters/textures/item/korok_leaf.png`) with transparent background, preserving the serrated dark/olive-green leaf silhouette and angled stem.
-* Create a placeholder `netherwart_thrusters.png` texture in Phase 1, then refine in Phase 3.
+   * Transient per-player state tracked in `ThrusterJumpManager` (not persisted to disk).
+   * Client (`JumpInputTracker`) tracks `hasReleasedSinceAirborne`, `wasJumpDown`, `ticksAirborne` (min `2`), and `airJumpsRemaining` (`1`), preventing holding Space off a ledge or closing a screen from consuming the jump.
+   * Uses purely yaw-based thrust (`FORWARD_BOOST = 0.68`, `VERTICAL_BOOST = 0.56`) so client prediction and server-authoritative motion match.
+   * Server validates equipped boots, non-spectator state, charge, and 4-tick cooldown; sends `ClientboundSetEntityMotionPacket`; resets fall distance at ignition; spawns flame, crimson spore, and smoke particles with fire-charge + blaze-shoot sounds.
+   * Recharges on ground, water, lava, climbables, flying, elytra gliding, or riding.
+4. **Modrinth Publishing (`com.modrinth.minotaur` `2.10.0`)**
+   * Uploads `tasks.named("jar").flatMap { it.archiveFile }` (no `remapJar`).
+   * `gameVersions = [project.minecraft_version]`, `loaders = ["fabric"]`, required dependency `fabric-api`.
+   * Reads token from `MODRINTH_TOKEN` env var first, falling back to Gradle property `modrinthToken` (stored locally in `~/.gradle/gradle.properties` with mode `0600`).
 
 ---
 
-## 2. Project Layout (Target)
+## 2. Actual Project Layout
 
 ```text
+├── AGENTS.md
+├── PLAN.md
+├── README.md
 ├── build.gradle
 ├── gradle.properties
-├── src/
-│   ├── main/
-│   │   ├── java/com/example/korokthrusters/
-│   │   │   ├── KorokThrustersMod.java
-│   │   │   ├── registry/ModItems.java
-│   │   │   ├── registry/ModComponents.java
-│   │   │   ├── recipe/ThrusterBootRecipe.java
-│   │   │   ├── combat/KorokLeafEvents.java
-│   │   │   ├── movement/ThrusterJumpManager.java
-│   │   │   └── network/ThrusterJumpPayload.java
-│   │   └── resources/
-│   │       ├── fabric.mod.json
-│   │       ├── assets/korok_thrusters/
-│   │       │   ├── lang/en_us.json
-│   │       │   ├── models/item/
-│   │       │   └── textures/item/
-│   │       └── data/korok_thrusters/
-│   │           └── recipe/
-│   │               ├── netherwart_thrusters.json
-│   │               └── boot_thrusters.json
-│   └── client/
-│       └── java/com/example/korokthrusters/client/
-│           ├── KorokThrustersClient.java
-│           └── input/JumpInputTracker.java
+├── settings.gradle
+└── src/
+    ├── main/
+    │   ├── java/com/example/korokthrusters/
+    │   │   ├── KorokThrustersMod.java
+    │   │   ├── item/KorokLeafItem.java
+    │   │   ├── movement/ThrusterJumpManager.java
+    │   │   ├── network/ThrusterJumpPayload.java
+    │   │   ├── recipe/ThrusterBootRecipe.java
+    │   │   └── registry/
+    │   │       ├── ModComponents.java
+    │   │       ├── ModItems.java
+    │   │       └── ModRecipes.java
+    │   └── resources/
+    │       ├── fabric.mod.json
+    │       ├── assets/korok_thrusters/
+    │       │   ├── items/{korok_leaf,leaf,netherwart_thrusters}.json
+    │       │   ├── lang/en_us.json
+    │       │   ├── models/item/{korok_leaf,leaf,netherwart_thrusters}.json
+    │       │   └── textures/item/{korok_leaf,leaf,netherwart_thrusters}.png
+    │       └── data/korok_thrusters/recipe/
+    │           ├── boot_thrusters.json
+    │           ├── korok_leaf.json
+    │           ├── leaf.json
+    │           └── netherwart_thrusters.json
+    └── client/
+        └── java/com/example/korokthrusters/client/
+            ├── KorokThrustersClient.java
+            └── input/JumpInputTracker.java
 ```
 
 ---
 
-## 3. Phased Release Plan (Playable After Every Phase)
+## 3. Release History & Milestones
 
-### Phase 1: Skeleton, Toolchain & Item Registration (Playable)
-* **Goal:** Configure Gradle/Loom for Fabric `0.170.0+26.4.1` on Java 21, register `korok_leaf` and `netherwart_thrusters`, add them to a Creative tab, and launch the client.
-* **Antigravity Tasks:**
-  1. Verify `JAVA_HOME` points to OpenJDK `21.0.2` and run `./gradlew --version`.
-  2. Configure `gradle.properties` and `build.gradle` for `0.170.0+26.4.1` and inspect Fabric API sources for current `Item` / `DataComponent` / `Networking` signatures.
-  3. Register `korok_leaf` (with initial icon from the attached image) and `netherwart_thrusters` (inert item).
-  4. Add `en_us.json` translations and item model definitions.
-* **Playable Verification:** Launch client via `./gradlew runClient`, open Creative Inventory, confirm both items render with names and icons without missing-texture boxes.
+### `0.1.0` — Initial Release (Committed, Under Modrinth Review)
 
-### Phase 2: Korok Leaf Combat Tuning (Playable)
-* **Goal:** Make Korok Leaf deal **4 damage** and deliver **knockback 10** feel in survival/testing worlds.
-* **Antigravity Tasks:**
-  1. Configure attack damage attribute (`4.0`) on `korok_leaf`.
-  2. Implement knockback-10 handling (attribute + post-hit velocity impulse fallback so mobs/players visibly launch).
-  3. Add optional leaf/wind particle burst on hit.
-* **Playable Verification:** Spawn test mobs/dummies in-game; verify 4-damage hits and extreme knockback behavior (and tune impulse multiplier if vanilla clamping softens it).
+* **Phase 1: Skeleton, Toolchain & Item Registration** ✅ (`7589ee1`)
+  * Configured Gradle/Loom `1.20.2` for unobfuscated Minecraft `26.4.1` and Fabric API `0.170.0+26.4.1` on Java 25.
+  * Registered `korok_leaf` and `netherwart_thrusters`, Creative tab (`Korok & Thrusters`), `en_us.json`, item definitions, models, and `32×32` PNG textures.
+* **Phase 2: Korok Leaf Combat Tuning** ✅ (`7589ee1`)
+  * Configured `+3.0` attack damage bonus (`4.0` total) and direct server-side Knockback 10 impulse with upward lift and high-resistance floor (`0.25x`).
+  * Added gust + tinted leaf particles and wind charge burst / sweep sounds.
+* **Phase 3: Netherwart Thrusters Crafting & Boot Naming** ✅ (`7589ee1`)
+  * Added `netherwart_thrusters.json` (`NN` of `minecraft:nether_wart` → `1x korok_thrusters:netherwart_thrusters`).
+  * Added `ModComponents.HAS_NETHERWART_THRUSTERS`, `ThrusterBootRecipe`, `ModRecipes`, `boot_thrusters.json`, and client tooltip callback.
+* **Phase 4: Mid-Air Double Jump & Forward Thrust** ✅ (`ecb2b70`)
+  * Added `JumpInputTracker`, `ThrusterJumpPayload`, and `ThrusterJumpManager` with client prediction, server validation, fall-distance reset, particles, and sounds.
+* **Git Hygiene & Modrinth Publishing** ✅ (`5bebbe6` + user commit/push)
+  * Added `.gitignore` and untracked `.gradle/`, `run/`, and `.DS_Store` files.
+  * Configured `com.modrinth.minotaur` `2.10.0` in `build.gradle` with `projectId = "gear-expansion"` and `uploadFile = tasks.named("jar").flatMap { it.archiveFile }`.
+  * Added `README.md` with mod overview, CLI build/run commands, and Modrinth publishing instructions.
+  * Submitted `0.1.0` to Modrinth (currently under review).
 
-### Phase 3: Netherwart Thrusters Crafting & Boot Naming (Playable)
-* **Goal:** Enable crafting Netherwart Thrusters and fusing them with any boot into `"<Boot Name> with Netherwart Thrusters"`.
-* **Antigravity Tasks:**
-  1. Add shaped recipe `data/korok_thrusters/recipe/netherwart_thrusters.json`: two `minecraft:nether_wart` side-by-side (`["NN"]` or 2-slot horizontal pattern) -> `1x korok_thrusters:netherwart_thrusters`.
-  2. Implement `ThrusterBootRecipe` matching any boot item + `1x netherwart_thrusters`, preserving NBT/components/enchantments, attaching the thruster data component, and setting the display name to `<Original Name> with Netherwart Thrusters`.
-  3. Register recipe & serializer in `KorokThrustersMod`.
-* **Playable Verification:** Craft Netherwart Thrusters from two nether wart on a crafting table; combine with Leather, Iron, Diamond, Netherite, and at least one modded boot (if testing modpack compatibility); confirm name, enchants, and durability carry over.
+### `0.2.0` — Leaf Item & Korok Leaf Crafting (Built, Pending Publish)
 
-### Phase 4: Mid-Air Double Jump & Forward Thrust (Playable + Release Polish)
-* **Goal:** Enable mid-air second jump + forward push on thruster-equipped boots, synced cleanly between client and server.
-* **Antigravity Tasks:**
-  1. Implement `JumpInputTracker` (client) to detect fresh jump press after leaving ground/releasing jump.
-  2. Implement `ThrusterJumpPayload` (C2S) and server-side `ThrusterJumpManager` checking equipped boots for the thruster component, charge reset on landing, vertical lift, forward thrust, fall-damage reduction, particles, and sound.
-  3. Polish Korok Leaf icon asset (`korok_leaf.png`) and run `./gradlew build` to produce the distributable JAR.
-* **Playable Verification:** Equip any thruster boots, jump off a ledge, press jump mid-air once -> confirm second jump + forward boost + recharge on landing + no duplicate/infinite air jumps in multiplayer/integrated server.
+* **New `Leaf` item (`korok_thrusters:leaf`):** ✅
+  * Registered in `ModItems`, added to the **Korok & Thrusters** creative tab, translated as `"Leaf"` in `en_us.json`.
+  * Added `items/leaf.json`, `models/item/leaf.json` (`minecraft:item/generated`), and `32×32` RGBA texture `textures/item/leaf.png`.
+* **Crafting recipes:** ✅
+  * `recipe/leaf.json`: 2×2 `minecraft:leaf_litter` → `1x korok_thrusters:leaf` (works in inventory or crafting table).
+  * `recipe/korok_leaf.json`: updated pattern `" LL"` / `" LL"` / `"S  "` (4 `korok_thrusters:leaf` in upper-right 2×2 + 1 `minecraft:stick` in bottom-left → `1x korok_thrusters:korok_leaf`).
+* **Version bump & docs:** ✅
+  * Bumped `mod_version=0.2.0` in `gradle.properties`.
+  * Updated `README.md` and `PLAN.md`; created `AGENTS.md`.
+  * Built `build/libs/korok_thrusters-0.2.0.jar` (waiting for `0.1.0` review before running `./gradlew modrinth`).
 
 ---
 
-## 4. Antigravity Execution Checklist & Guardrails
-* **No blind copy-paste imports:** Always check Fabric API `0.170.0+26.4.1` decompiled/source classes first (especially `Item.Settings`, `DataComponentType`, `PayloadTypeRegistry`, and recipe codecs).
-* **Edge cases to test explicitly:**
-  * Crafting thruster boots with **named** or **enchanted** boots (must append `" with Netherwart Thrusters"`, not wipe data).
-  * Stacking/re-crafting already-thrusted boots (prevent `"with Netherwart Thrusters with Netherwart Thrusters"`).
-  * Holding Space continuously off a cliff vs. releasing and pressing again.
-  * Knockback 10 against high-knockback-resistance mobs (e.g., Iron Golems / Ravagers).
+## 4. Next Steps & Backlog
+
+- [ ] Wait for Modrinth `0.1.0` review approval.
+- [ ] Commit `0.2.0` changes (including `PLAN.md`, `AGENTS.md`, `README.md`, recipes, Leaf item, and version bump) and run `./gradlew modrinth` to publish `0.2.0`.
+- [ ] Optional polish ideas:
+  * Consider crisp pixel-art cleanup for `korok_leaf.png` if desired.
+  * Verify high-knockback-resistance mobs (Iron Golems / Ravagers), anvil-renamed/enchanted/trimmed boots, and multiplayer double-jump sync.
+  * Add automated tests if logic grows more complex.

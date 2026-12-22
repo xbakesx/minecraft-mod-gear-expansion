@@ -13,7 +13,21 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Korok Leaf** (
 
 ## Features
 
+### Leaf
+- Crafted from **4 Leaf Litter** in a 2×2 square (works in inventory or crafting table):
+  ```text
+  [Leaf Litter][Leaf Litter]
+  [Leaf Litter][Leaf Litter]
+  ```
+- Used to craft the **Korok Leaf** and listed in the **Korok & Thrusters** creative tab
+
 ### Korok Leaf
+- Crafted from **4 Leaves** and **1 Stick**:
+  ```text
+  [     ][Leaf][Leaf]
+  [     ][Leaf][Leaf]
+  [Stick][    ][    ]
+  ```
 - Deals **4.0 total attack damage** (player base `1.0` + `3.0` item bonus)
 - Delivers **Knockback 10** feel along the attacker's horizontal look direction with a slight upward lift
   - Applied directly on the server to bypass vanilla's `ATTACK_KNOCKBACK` attribute clamp (`5.0`)
@@ -115,7 +129,7 @@ Create a Personal Access Token on Modrinth with the **Create versions** scope. *
 
 In `gradle.properties`:
 ```properties
-mod_version=0.1.0
+mod_version=0.2.0
 minecraft_version=26.4.1
 fabric_api_version=0.170.0+26.4.1
 ```

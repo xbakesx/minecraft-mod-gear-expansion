@@ -15,6 +15,12 @@ import net.minecraft.world.item.ItemStack;
 import java.util.function.Function;
 
 public final class ModItems {
+    public static final Item LEAF = register(
+            "leaf",
+            Item::new,
+            new Item.Properties()
+    );
+
     public static final Item KOROK_LEAF = register(
             "korok_leaf",
             KorokLeafItem::new,
@@ -39,6 +45,7 @@ public final class ModItems {
                     .icon(() -> new ItemStack(KOROK_LEAF))
                     .title(Component.translatable("itemGroup.korok_thrusters.korok_thrusters"))
                     .displayItems((parameters, output) -> {
+                        output.accept(LEAF);
                         output.accept(KOROK_LEAF);
                         output.accept(NETHERWART_THRUSTERS);
                     })
