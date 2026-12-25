@@ -68,7 +68,11 @@ Recipe conventions:
 - **Never** hardcode or commit Modrinth tokens or any secrets.
 - `build.gradle` reads `providers.environmentVariable("MODRINTH_TOKEN").orElse(providers.gradleProperty("modrinthToken"))`. Locally, `modrinthToken` lives in `~/.gradle/gradle.properties` (`chmod 600`).
 - **Never** run `./gradlew modrinth` unless the user explicitly asks to publish.
-- Version is driven solely by `mod_version` in `gradle.properties` (expanded into `fabric.mod.json` during `processResources`).
+- **Versioning rule:** Every new Modrinth publish must use a new `mod_version` in `gradle.properties` (expanded into `fabric.mod.json` during `processResources`). Typically bump the **minor** version (e.g., `0.2.0` → `0.3.0`); bump the **major** version (e.g., `0.x.y` → `1.0.0`) when introducing a breaking change (such as renaming/removing item IDs or incompatible save data).
+
+## Git Commit Hygiene
+
+- Commit separately between each **bug fix** and each **feature addition** (don't bundle unrelated changes into one large commit), keeping a clear diff/history for debugging and bisecting regressions.
 
 ## Documentation Sync Rule
 
@@ -76,6 +80,7 @@ Whenever you add, change, or remove items, recipes, gameplay mechanics, versions
 1. Update **`PLAN.md`** (architecture, layout, release history/status, next steps).
 2. Update **`README.md`** (features, crafting diagrams, version example/instructions).
 3. Update **`AGENTS.md`** if conventions, patterns, or build/publish workflows change.
+4. **Clean up temporary docs:** Whenever work starts from a temporary planning/notes file (e.g., `NEXT_UP.md`), incorporate its finished changes and decisions into **`PLAN.md`** and delete the temporary file once verified.
 
 ## Verification Checklist
 

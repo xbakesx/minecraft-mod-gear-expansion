@@ -3,7 +3,7 @@
 Tracks the architecture, completed milestones, and upcoming releases for the **Wind of the Forest & Netherwart Thrusters** Fabric mod (`gear_expansion`), targeting **Minecraft `26.4.1` (unobfuscated, Mojang names)**, **Fabric Loader `0.20.1`**, **Fabric API `0.170.0+26.4.1`**, **Fabric Loom `1.20.2`**, and **Java 25**.
 
 - **Modrinth:** [modrinth.com/mod/gear-expansion](https://modrinth.com/mod/gear-expansion) (`projectId = "gear-expansion"`)
-- **Current Version:** `0.2.0` (verified in-game; ready to publish to Modrinth)
+- **Current Version:** `0.2.0` (published on Modrinth as `iWxit1Uq`)
 - **AI Instructions:** See [AGENTS.md](AGENTS.md) for codebase patterns, build commands, and conventions.
 
 > Keep this file up to date whenever items, recipes, architecture, versions, or release status change.
@@ -136,7 +136,7 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
   * Added `README.md` with mod overview, CLI build/run commands, and Modrinth publishing instructions.
   * Submitted `0.1.0` to Modrinth (currently under review).
 
-### `0.2.0` — Leaf, Mask of the Forest, Leaf Storm & Biome/Dimension Bonuses (Verified, Publishing)
+### `0.2.0` — Leaf, Mask of the Forest, Leaf Storm & Biome/Dimension Bonuses (Published)
 
 * **New `Leaf` item (`gear_expansion:leaf`):** ✅
   * Registered in `ModItems`, added to the **Forest Wind and Thrusters** creative tab, translated as `"Leaf"` in `en_us.json`.
@@ -169,7 +169,7 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
 
 ## 4. Next Steps & Backlog
 
-- [ ] Commit, push, and publish `0.2.0` to Modrinth via `./gradlew modrinth`.
+- [ ] Bump `mod_version` before the next Modrinth publish (minor bump for new features/fixes, major bump for breaking changes).
 - [ ] Optional polish ideas:
   * Consider crisp pixel-art cleanup for `wind_of_the_forest.png` and `leaf_storm.png` if desired.
   * Verify high-knockback-resistance mobs (Iron Golems / Ravagers), anvil-renamed/enchanted/trimmed boots, and multiplayer double-jump sync.
