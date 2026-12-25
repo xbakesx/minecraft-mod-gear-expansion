@@ -3,7 +3,7 @@
 Tracks the architecture, completed milestones, and upcoming releases for the **Wind of the Forest & Netherwart Thrusters** Fabric mod (`gear_expansion`), targeting **Minecraft `26.4.1` (unobfuscated, Mojang names)**, **Fabric Loader `0.20.1`**, **Fabric API `0.170.0+26.4.1`**, **Fabric Loom `1.20.2`**, and **Java 25**.
 
 - **Modrinth:** [modrinth.com/mod/gear-expansion](https://modrinth.com/mod/gear-expansion) (`projectId = "gear-expansion"`)
-- **Current Version:** `0.2.0` (built locally; waiting on `0.1.0` Modrinth review before publishing)
+- **Current Version:** `0.2.0` (verified in-game; ready to publish to Modrinth)
 - **AI Instructions:** See [AGENTS.md](AGENTS.md) for codebase patterns, build commands, and conventions.
 
 > Keep this file up to date whenever items, recipes, architecture, versions, or release status change.
@@ -16,8 +16,8 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
 * **Mod ID / Namespace:** `gear_expansion`
 * **Java / Build:** Java 25 (Gradle `9.9.4` wrapper, `fabric-loom` `1.20.2`, `splitEnvironmentSourceSets()`, configuration cache enabled)
 * **Unobfuscated 26.4.1 Build:** No `mappings` block and no `remapJar` task; the publishable artifact is produced directly by the standard `jar` task (`build/libs/gear_expansion-<version>.jar`).
-* **Common / Server (`src/main`):** Item, data component, and recipe serializer registration; `WindOfTheForestItem` combat knockback & feedback; `Mask of the Forest` helmet attributes/equipment; `ThrusterBootRecipe` dynamic crafting; `ThrusterJumpPayload` C2S networking; server-authoritative `ThrusterJumpManager` double jump, cooldown, and fall-distance reset.
-* **Client (`src/client`):** `JumpInputTracker` airborne jump-edge detection and local velocity prediction; thruster boot tooltip callback (`ItemTooltipCallback`).
+* **Common / Server (`src/main`):** Item, data component, and recipe serializer registration; `WindOfTheForestItem` combat knockback & feedback; `LeafStormItem` two-handed battle axe with 360° spin attack; `LeafBiomeBonus` / `LeafBasedItem` forest-biome double damage; `Mask of the Forest` helmet attributes/equipment; `ThrusterBootRecipe` dynamic crafting; `ThrusterJumpPayload` C2S networking; server-authoritative `ThrusterJumpManager` double jump (1.5× in the Nether), cooldown, and fall-distance reset; off-hand interaction blocking when holding `Leaf Storm`.
+* **Client (`src/client`):** `JumpInputTracker` airborne jump-edge detection and local velocity prediction; thruster boot tooltip callback (`ItemTooltipCallback`); client mixins (`gear_expansion.client.mixins.json`) hiding the off-hand item in first- and third-person while holding `Leaf Storm` and animating its first-person 360° spin sweep.
 
 ### Key Design Decisions
 1. **Wind of the Forest Combat (`4.0` damage + Knockback 10)**
@@ -32,7 +32,7 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
 3. **Netherwart Thrusters Double Jump**
    * Transient per-player state tracked in `ThrusterJumpManager` (not persisted to disk).
    * Client (`JumpInputTracker`) tracks `hasReleasedSinceAirborne`, `wasJumpDown`, `ticksAirborne` (min `2`), and `airJumpsRemaining` (`1`), preventing holding Space off a ledge or closing a screen from consuming the jump.
-   * Uses purely yaw-based thrust (`FORWARD_BOOST = 0.68`, `VERTICAL_BOOST = 0.56`) so client prediction and server-authoritative motion match.
+   * Uses purely yaw-based thrust (`FORWARD_BOOST = 0.68`, `VERTICAL_BOOST = 0.56`), multiplied by `1.5×` in the Nether (`Level.NETHER`), so client prediction and server-authoritative motion match.
    * Server validates equipped boots, non-spectator state, charge, and 4-tick cooldown; sends `ClientboundSetEntityMotionPacket`; resets fall distance at ignition; spawns flame, crimson spore, and smoke particles with fire-charge + blaze-shoot sounds.
    * Recharges on ground, water, lava, climbables, flying, elytra gliding, or riding.
 4. **Mask of the Forest (1-Block-Tall Headgear)**
@@ -40,7 +40,15 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
    * No `Attributes.ARMOR` or `ARMOR_TOUGHNESS` modifier (zero protection).
    * Applies `Attributes.SCALE` `ADD_MULTIPLIED_TOTAL` `(1.0 / 1.8) - 1.0` (`-4/9`) on `EquipmentSlotGroup.HEAD`, yielding an exact `1.0F` standing height (refreshed natively by `LivingEntity.onAttributeUpdated`).
    * Appended to `#minecraft:head_armor` (`replace: false`) so it accepts all vanilla helmet/armor/durability/equippable/vanishing enchantments.
-5. **Modrinth Publishing (`com.modrinth.minotaur` `2.10.0`)**
+5. **Leaf Storm Two-Handed Battle Axe (`LeafStormItem`)**
+   * Crafted from 5 `Leaf` + 2 `Stick` (`"LLL"` / `"LSL"` / `" S "`).
+   * Uses `ToolMaterial.IRON` durability (`250`), mining speed (`6.0F`), enchantability (`14`), shield-disable (`5.0F`), `Leaf` repair item, iron axe damage (`9.0` total), and slightly slower attack speed (`-3.3F` = `0.7` attacks/s vs. iron axe's `-3.1F` = `0.9` attacks/s).
+   * Left-click adds a gentle nudge (`0.22` power, ~0.5 blocks). Right-click executes a 360° spin sweep (`3.5` radius) dealing `2×` damage (stacking with enchantments and forest-biome `2×` bonus) and radial Knockback 5 (`power = 2.5`, `MIN_RESISTANCE_FACTOR = 0.25`) on a `100`-tick cooldown.
+   * Added to `#minecraft:axes` (`replace: false`), which enables axe/damage/durability/vanishing enchantments while excluding Knockback (`#minecraft:enchantable/melee_weapon`).
+   * Two-handed: `UseItemCallback`, `UseBlockCallback`, and `UseEntityCallback` block `OFF_HAND` actions when holding `Leaf Storm` in `MAIN_HAND`; client mixins hide the off-hand item in first-person (`FirstPersonHandsAndItemsMixin`) and third-person (`ItemInHandLayerMixin`), and `FirstPersonHandsAndItemsRendererMixin` animates a 360° spin sweep during the first 10 ticks of cooldown.
+6. **Leaf Biome Bonus (`LeafBiomeBonus` / `LeafBasedItem`)**
+   * All leaf-based items (`Leaf`, `Wind of the Forest`, `Leaf Storm`, and `Mask of the Forest`) deal `2×` melee damage in any `#minecraft:is_forest` biome via `getAttackDamageBonus` (and `Leaf Storm`'s spin attack applies the same `2×` multiplier).
+7. **Modrinth Publishing (`com.modrinth.minotaur` `2.10.0`)**
    * Uploads `tasks.named("jar").flatMap { it.archiveFile }` (no `remapJar`).
    * `gameVersions = [project.minecraft_version]`, `loaders = ["fabric"]`, required dependency `fabric-api`.
    * Reads token from `MODRINTH_TOKEN` env var first, falling back to Gradle property `modrinthToken` (stored locally in `~/.gradle/gradle.properties` with mode `0600`).
@@ -60,7 +68,11 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
     ├── main/
     │   ├── java/com/example/gearexpansion/
     │   │   ├── GearExpansionMod.java
-    │   │   ├── item/WindOfTheForestItem.java
+    │   │   ├── item/
+    │   │   │   ├── LeafBasedItem.java
+    │   │   │   ├── LeafBiomeBonus.java
+    │   │   │   ├── LeafStormItem.java
+    │   │   │   └── WindOfTheForestItem.java
     │   │   ├── movement/ThrusterJumpManager.java
     │   │   ├── network/ThrusterJumpPayload.java
     │   │   ├── recipe/ThrusterBootRecipe.java
@@ -72,24 +84,33 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
     │       ├── fabric.mod.json
     │       ├── assets/gear_expansion/
     │       │   ├── equipment/mask_of_the_forest.json
-    │       │   ├── items/{leaf,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.json
+    │       │   ├── items/{leaf,leaf_storm,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.json
     │       │   ├── lang/en_us.json
-    │       │   ├── models/item/{leaf,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.json
+    │       │   ├── models/item/{leaf,leaf_storm,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.json
     │       │   └── textures/
     │       │       ├── entity/equipment/humanoid/mask_of_the_forest.png
-    │       │       └── item/{leaf,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.png
+    │       │       └── item/{leaf,leaf_storm,mask_of_the_forest,netherwart_thrusters,wind_of_the_forest}.png
     │       └── data/
     │           ├── gear_expansion/recipe/
     │           │   ├── boot_thrusters.json
     │           │   ├── leaf.json
+    │           │   ├── leaf_storm.json
     │           │   ├── mask_of_the_forest.json
     │           │   ├── netherwart_thrusters.json
     │           │   └── wind_of_the_forest.json
-    │           └── minecraft/tags/item/head_armor.json
+    │           └── minecraft/tags/item/
+    │               ├── axes.json
+    │               └── head_armor.json
     └── client/
-        └── java/com/example/gearexpansion/client/
-            ├── GearExpansionClient.java
-            └── input/JumpInputTracker.java
+        ├── java/com/example/gearexpansion/client/
+        │   ├── GearExpansionClient.java
+        │   ├── input/JumpInputTracker.java
+        │   └── mixin/
+        │       ├── FirstPersonHandsAndItemsMixin.java
+        │       ├── FirstPersonHandsAndItemsRendererMixin.java
+        │       └── ItemInHandLayerMixin.java
+        └── resources/
+            └── gear_expansion.client.mixins.json
 ```
 
 ---
@@ -115,7 +136,7 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
   * Added `README.md` with mod overview, CLI build/run commands, and Modrinth publishing instructions.
   * Submitted `0.1.0` to Modrinth (currently under review).
 
-### `0.2.0` — Leaf Item, Crafting & Full Rename (Built, Pending Publish)
+### `0.2.0` — Leaf, Mask of the Forest, Leaf Storm & Biome/Dimension Bonuses (Verified, Publishing)
 
 * **New `Leaf` item (`gear_expansion:leaf`):** ✅
   * Registered in `ModItems`, added to the **Forest Wind and Thrusters** creative tab, translated as `"Leaf"` in `en_us.json`.
@@ -129,20 +150,27 @@ Tracks the architecture, completed milestones, and upcoming releases for the **W
   * Renamed weapon display name & ID to `"Wind of the Forest"` (`wind_of_the_forest`) and creative tab display name to `"Forest Wind and Thrusters"` (`gear_expansion`).
   * Renamed all resource directories, asset/recipe filenames, identifiers, and docs. *(Note: breaks item compatibility with `0.1.0` saves.)*
 * **New `Mask of the Forest` headgear (`gear_expansion:mask_of_the_forest`):** ✅
-  * Registered in `ModItems` with copper helmet durability (`121`), copper helmet enchantability (`8`), `Leaf` anvil repair, zero protection, `Attributes.SCALE` modifier to `1.0` block tall, and custom `64×32` humanoid equipment layer texture.
+  * Registered in `ModItems` with copper helmet durability (`121`), copper helmet enchantability (`8`), `Leaf` anvil repair, zero protection, `Attributes.SCALE` modifier to `1.0` block tall, and custom `256×128` humanoid equipment layer texture (updated from the original `64×32` sprite to match the new `32×32` leaf-mask inventory icon).
   * Added `recipe/mask_of_the_forest.json` (`"LLL"` / `"L L"` of `gear_expansion:leaf`), `#minecraft:head_armor` tag addition (`replace: false`), item def/model, `32×32` icon, translation `"Mask of the Forest"`, and Creative tab entry.
-* **Version bump & docs:** ✅
+* **New `Leaf Storm` two-handed battle axe (`gear_expansion:leaf_storm`):** ✅
+  * Added `LeafStormItem`, `assets/gear_expansion/{items,models/item}/leaf_storm.json`, `en_us.json` translation, Creative tab entry, and `recipe/leaf_storm.json` (`"LLL"` / `"LSL"` / `" S "`).
+  * Iron axe durability (`250`) and damage (`9.0` total), slightly slower attack speed (`-3.3F` / `0.7` attacks/s), `Leaf` repair item, small left-click knockback (`0.22` power, ~0.5 blocks), and no Knockback enchantment (added to `#minecraft:axes`, not `#minecraft:enchantable/melee_weapon`).
+  * Right-click 360° spin attack (`3.5` radius, `2×` damage, radial Knockback 5, `100`-tick cooldown) with sweep/gust/leaf particles, sounds, and first-person spin animation.
+  * Two-handed off-hand hiding (first- and third-person client mixins in `gear_expansion.client.mixins.json`) and `OFF_HAND` interaction blocking (`UseItemCallback`, `UseBlockCallback`, `UseEntityCallback`) even while on cooldown.
+* **Forest-biome double damage & Nether thruster boost:** ✅
+  * Added `LeafBiomeBonus` and `LeafBasedItem` so `Leaf`, `Mask of the Forest`, `Wind of the Forest`, and `Leaf Storm` (including spin attacks) deal `2×` damage in any `#minecraft:is_forest` biome.
+  * Updated `ThrusterJumpManager` to apply a `1.5×` thrust multiplier in the Nether (`Level.NETHER`).
+* **Version bump, verification & docs:** ✅
   * Bumped `mod_version=0.2.0` in `gradle.properties`.
   * Updated `README.md`, `PLAN.md`, and `AGENTS.md`.
-  * Built `build/libs/gear_expansion-0.2.0.jar` (waiting for `0.1.0` review before running `./gradlew modrinth`).
+  * Verified functionality in-game and rebuilt `build/libs/gear_expansion-0.2.0.jar`.
 
 ---
 
 ## 4. Next Steps & Backlog
 
-- [ ] Wait for Modrinth `0.1.0` review approval.
-- [ ] Commit `0.2.0` changes (rename, Leaf item, recipes, docs, and version bump) and run `./gradlew modrinth` to publish `0.2.0`.
+- [ ] Commit, push, and publish `0.2.0` to Modrinth via `./gradlew modrinth`.
 - [ ] Optional polish ideas:
-  * Consider crisp pixel-art cleanup for `wind_of_the_forest.png` if desired.
+  * Consider crisp pixel-art cleanup for `wind_of_the_forest.png` and `leaf_storm.png` if desired.
   * Verify high-knockback-resistance mobs (Iron Golems / Ravagers), anvil-renamed/enchanted/trimmed boots, and multiplayer double-jump sync.
   * Add automated tests if logic grows more complex.

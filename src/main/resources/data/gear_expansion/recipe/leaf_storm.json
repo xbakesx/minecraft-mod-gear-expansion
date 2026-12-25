@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LLL",
+    "LSL",
+    " S "
+  ],
+  "key": {
+    "L": "gear_expansion:leaf",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "gear_expansion:leaf_storm",
+    "count": 1
+  }
+}

@@ -9,6 +9,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -56,6 +58,11 @@ public class WindOfTheForestItem extends Item {
                         EquipmentSlotGroup.MAINHAND
                 )
                 .build();
+    }
+
+    @Override
+    public float getAttackDamageBonus(Entity victim, float damage, DamageSource damageSource) {
+        return LeafBiomeBonus.computeBonusDamage(victim, damage, damageSource);
     }
 
     @Override

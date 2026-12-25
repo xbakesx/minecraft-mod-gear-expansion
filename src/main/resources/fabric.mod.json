@@ -15,6 +15,12 @@
       "com.example.gearexpansion.client.GearExpansionClient"
     ]
   },
+  "mixins": [
+    {
+      "config": "gear_expansion.client.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.4.1",

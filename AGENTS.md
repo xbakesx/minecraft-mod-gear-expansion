@@ -30,7 +30,8 @@ JAVA25="$HOME/Library/Application Support/minecraft/runtime/java-runtime-epsilon
 
 ### Side Split
 - `src/main/java/...` — Common/server logic, registries, items, data components, dynamic recipes, networking payload, server-side movement validation.
-- `src/client/java/...` — Client-only code (`JumpInputTracker`, `ItemTooltipCallback`, client entrypoint `GearExpansionClient`).
+- `src/client/java/...` — Client-only code (`JumpInputTracker`, `ItemTooltipCallback`, client entrypoint `GearExpansionClient`, client mixins under `mixin/`).
+- `src/client/resources/gear_expansion.client.mixins.json` — Client-only mixin config (registered with `"environment": "client"` in `fabric.mod.json`).
 - Keep `src/main` completely free of client-only imports.
 
 ### Registration Patterns (`src/main/java/com/example/gearexpansion/registry/`)
@@ -55,9 +56,10 @@ Recipe conventions:
 
 ### Gameplay Design Invariants
 - **`WindOfTheForestItem`:** Vanilla clamps `Attributes.ATTACK_KNOCKBACK` to `[0.0, 5.0]`. Keep the direct server-side velocity impulse in `hurtEnemy` so Knockback 10 works, including the `MIN_RESISTANCE_FACTOR = 0.25` floor for high-resistance mobs.
+- **`LeafStormItem` & `LeafBiomeBonus`:** Keep `leaf_storm` in `#minecraft:axes` (not `#minecraft:enchantable/melee_weapon`) so Knockback stays disallowed. Keep the `OFF_HAND` interaction blocking callbacks in `GearExpansionMod` so shields/maps stay blocked even during cooldown, and keep `LeafBiomeBonus` (`#minecraft:is_forest`) applied to all leaf-based items and the spin attack.
 - **`ThrusterBootRecipe`:** Always clone with `copyWithCount(1)` to preserve enchantments, durability, trims, dye color, and custom names. Keep the duplicate-thruster guard so `" with Netherwart Thrusters"` is never appended twice.
 - **`ThrusterJumpManager` & `JumpInputTracker`:**
-  - Keep `computeThrustVelocity` purely yaw-based so client prediction matches server-authoritative motion.
+  - Keep `computeThrustVelocity` purely yaw-based (with the `1.5×` `Level.NETHER` multiplier) so client prediction matches server-authoritative motion.
   - Preserve the release-before-press guard (`hasReleasedSinceAirborne`) and `MIN_AIRBORNE_TICKS` so holding Space off a ledge or closing a GUI never consumes the mid-air jump.
   - Keep server-side validation (equipped thruster boots, non-spectator, charge remaining, `COOLDOWN_TICKS`) and `resetFallDistance()` on ignition.
 

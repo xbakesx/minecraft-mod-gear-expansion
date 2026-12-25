@@ -34,6 +34,20 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Wind of the Fo
   - Enforces a minimum `0.25x` knockback factor so high-resistance mobs (e.g., Iron Golems, Ravagers) still launch
 - Triggers gust and tinted-leaf particles with wind-charge burst and sweep sounds on hit
 - Unstackable (`stacksTo(1)`) and listed in the **Forest Wind and Thrusters** creative tab
+- Deals **double damage in forest biomes** (`#minecraft:is_forest`), like all leaf-based items
+
+### Leaf Storm
+- Two-handed battle axe crafted from **5 Leaves** and **2 Sticks**:
+  ```text
+  [Leaf ][Leaf ][Leaf ]
+  [Leaf ][Stick][Leaf ]
+  [     ][Stick][     ]
+  ```
+- **Iron axe** durability (**250**) and damage (**9.0 total**), slightly slower attack speed (`0.7` attacks/s vs. `0.9`), repairable with **Leaf**, and small left-click knockback (~0.5 blocks)
+- **Right-click spin attack** (100-tick cooldown): full-circle sweep (`3.5` block radius) dealing **double damage** (stacking with forest-biome `2×` damage) and radial **Knockback 5**, with a first-person spin animation and sweep/gust/leaf particles
+- **Two-handed**: hides any off-hand item from view in first- and third-person (without removing it from the slot) and blocks off-hand right-click actions (shields, maps, etc.)
+- Included in `#minecraft:axes` so it accepts Sharpness, Unbreaking, Mending, etc., and **cannot receive Knockback**
+- Deals **double damage in forest biomes** (`#minecraft:is_forest`)
 
 ### Mask of the Forest
 - Crafted from **5 Leaves** arranged like a helmet:
@@ -67,7 +81,7 @@ A lightweight Fabric mod for **Minecraft 26.4.1** that adds the **Wind of the Fo
 - While airborne wearing thruster boots, **release and press Jump once** to ignite the thrusters
   - Holding Space off a ledge will not consume the air jump
   - Requires at least 2 airborne ticks and prevents duplicate/infinite jumps
-- Combines **vertical lift** (`0.56`) and **forward thrust** (`0.68`) in your facing direction
+- Combines **vertical lift** (`0.56`) and **forward thrust** (`0.68`) in your facing direction (**1.5× stronger in the Nether**)
 - Predicted locally on the client for responsive feel and validated server-side via the `gear_expansion:thruster_jump` C2S payload (with a 4-tick cooldown)
 - Resets accumulated fall distance on ignition so mid-air saves work (falling farther afterward accumulates normal fall distance)
 - Recharges automatically on ground, water, lava, climbables, creative flight, elytra gliding, or while riding
@@ -178,7 +192,11 @@ In `build.gradle` (under `modrinth { ... }`):
     ├── main/
     │   ├── java/com/example/gearexpansion/
     │   │   ├── GearExpansionMod.java
-    │   │   ├── item/WindOfTheForestItem.java
+    │   │   ├── item/
+    │   │   │   ├── LeafBasedItem.java
+    │   │   │   ├── LeafBiomeBonus.java
+    │   │   │   ├── LeafStormItem.java
+    │   │   │   └── WindOfTheForestItem.java
     │   │   ├── movement/ThrusterJumpManager.java
     │   │   ├── network/ThrusterJumpPayload.java
     │   │   ├── recipe/ThrusterBootRecipe.java
@@ -191,7 +209,10 @@ In `build.gradle` (under `modrinth { ... }`):
     │       ├── assets/gear_expansion/
     │       └── data/gear_expansion/recipe/
     └── client/
-        └── java/com/example/gearexpansion/client/
-            ├── GearExpansionClient.java
-            └── input/JumpInputTracker.java
+        ├── java/com/example/gearexpansion/client/
+        │   ├── GearExpansionClient.java
+        │   ├── input/JumpInputTracker.java
+        │   └── mixin/
+        └── resources/
+            └── gear_expansion.client.mixins.json
 ```

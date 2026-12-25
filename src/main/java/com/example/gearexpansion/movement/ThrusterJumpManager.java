@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -21,6 +22,7 @@ public final class ThrusterJumpManager {
     public static final int MAX_AIR_JUMPS = 1;
     public static final double VERTICAL_BOOST = 0.56;
     public static final double FORWARD_BOOST = 0.68;
+    public static final double NETHER_BOOST_MULTIPLIER = 1.5;
     private static final int COOLDOWN_TICKS = 4;
 
     private static final Map<UUID, PlayerJumpState> PLAYER_STATES = new ConcurrentHashMap<>();
@@ -46,9 +48,14 @@ public final class ThrusterJumpManager {
         float yawRad = player.getYRot() * (float) (Math.PI / 180.0);
         double forwardX = -Mth.sin(yawRad);
         double forwardZ = Mth.cos(yawRad);
+        double multiplier = player.level().dimension() == Level.NETHER ? NETHER_BOOST_MULTIPLIER : 1.0;
         // Purely yaw-based so client prediction and server-authoritative motion match exactly
         // (ServerPlayer.getDeltaMovement() does not reflect client-driven horizontal input).
-        return new Vec3(forwardX * FORWARD_BOOST, VERTICAL_BOOST, forwardZ * FORWARD_BOOST);
+        return new Vec3(
+                forwardX * FORWARD_BOOST * multiplier,
+                VERTICAL_BOOST * multiplier,
+                forwardZ * FORWARD_BOOST * multiplier
+        );
     }
 
     public static void onServerTick(MinecraftServer server) {

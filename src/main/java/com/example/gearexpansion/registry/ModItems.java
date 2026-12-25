@@ -1,6 +1,8 @@
 package com.example.gearexpansion.registry;
 
 import com.example.gearexpansion.GearExpansionMod;
+import com.example.gearexpansion.item.LeafBasedItem;
+import com.example.gearexpansion.item.LeafStormItem;
 import com.example.gearexpansion.item.WindOfTheForestItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
@@ -10,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -17,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -29,7 +33,7 @@ import java.util.function.Function;
 public final class ModItems {
     public static final Item LEAF = register(
             "leaf",
-            Item::new,
+            LeafBasedItem::new,
             new Item.Properties()
     );
 
@@ -41,6 +45,20 @@ public final class ModItems {
                     .attributes(WindOfTheForestItem.createAttributes())
     );
 
+    public static final Item LEAF_STORM = register(
+            "leaf_storm",
+            LeafStormItem::new,
+            new Item.Properties()
+                    .tool(
+                            ToolMaterial.IRON,
+                            BlockTags.MINEABLE_WITH_AXE,
+                            LeafStormItem.ATTACK_DAMAGE_BASELINE,
+                            LeafStormItem.ATTACK_SPEED_BASELINE,
+                            5.0F
+                    )
+                    .repairable(LEAF)
+    );
+
     public static final ResourceKey<EquipmentAsset> MASK_OF_THE_FOREST_ASSET =
             ResourceKey.create(EquipmentAssets.ROOT_ID, GearExpansionMod.id("mask_of_the_forest"));
 
@@ -49,7 +67,7 @@ public final class ModItems {
 
     public static final Item MASK_OF_THE_FOREST = register(
             "mask_of_the_forest",
-            Item::new,
+            LeafBasedItem::new,
             new Item.Properties()
                     .durability(ArmorType.HELMET.getDurability(ArmorMaterials.COPPER.durability()))
                     .enchantable(ArmorMaterials.COPPER.enchantmentValue())
@@ -92,6 +110,7 @@ public final class ModItems {
                     .displayItems((parameters, output) -> {
                         output.accept(LEAF);
                         output.accept(WIND_OF_THE_FOREST);
+                        output.accept(LEAF_STORM);
                         output.accept(MASK_OF_THE_FOREST);
                         output.accept(NETHERWART_THRUSTERS);
                     })
